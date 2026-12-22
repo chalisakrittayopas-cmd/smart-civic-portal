@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Civic Portal — ระบบรับร้องเรียนร้องทุกข์ของประชาชน</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Prompt, Noto Sans Thai & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Prompt"', '"Noto Sans Thai"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            civic: {
+              indigo: '#1E3A8A',
+              navy: '#0F172A',
+              teal: '#0F766E',
+              amber: '#D97706',
+              ivory: '#F7F9FC',
+            }
+          },
+          boxShadow: {
+            civic: '0 10px 30px -12px rgba(15, 23, 42, 0.12), 0 4px 12px -6px rgba(30, 58, 138, 0.08)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Prompt', 'Noto Sans Thai', 'Inter', system-ui, sans-serif;
+      background-color: #F7F9FC;
+      color: #0F172A;
+    }
+    .nav-active {
+      background: linear-gradient(90deg, rgba(15, 118, 110, 0.25), rgba(30, 58, 138, 0.16));
+      color: #FFFFFF;
+      border-left: 4px solid #2DD4BF;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    @media print {
+      aside, header, #toastContainer, .no-print { display: none !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+  <!-- Mobile Top Header -->
+  <header class="lg:hidden sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-md no-print">
+    <div class="flex items-center gap-3">
+      <button id="mobileMenuBtn" type="button" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 focus:outline-none" aria-label="เปิดเมนู">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <div>
+        <div class="text-sm font-bold leading-tight">ระบบรับเรื่องร้องเรียน</div>
+        <div class="text-[11px] text-teal-300">Smart Civic Portal</div>
+      </div>
+    </div>
+    <button id="mobileQuickAuthBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 font-medium">
+      เข้าสู่ระบบ
+    </button>
+  </header>
+
+  <!-- Sidebar Drawer Overlay (Mobile) -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-slate-950/60 z-40 hidden lg:hidden no-print"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-[#0F172A] text-slate-200 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-2xl shrink-0 no-print">
+    <div>
+      <!-- Brand Header -->
+      <div class="p-5 border-b border-slate-800/90 bg-gradient-to-br from-[#1E3A8A]/40 to-transparent">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-bold text-white leading-snug tracking-tight">Smart Civic Portal</h1>
+            <p class="text-[11px] text-teal-300/90">ระบบรับเรื่องร้องเรียนร้องทุกข์</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Links (6 Modules) -->
+      <nav class="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-230px)] scrollbar-thin" aria-label="เมนูหลัก">
+        <button data-route="home" type="button" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition nav-active">
+          <span>🏠</span>
+          <span>หน้าหลัก</span>
+        </button>
+        <button data-route="member" type="button" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+          <span>👤</span>
+          <span>ระบบสมาชิก</span>
+        </button>
+        <button data-route="submit" type="button" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+          <span>📝</span>
+          <span>ระบบร้องเรียน</span>
+        </button>
+        <button data-route="track" type="button" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+          <span>🔍</span>
+          <span>ระบบติดตาม</span>
+        </button>
+        <button data-route="officer" type="button" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+          <span>🛡️</span>
+          <span>ระบบเจ้าหน้าที่</span>
+          <span id="officerBadge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">0</span>
+        </button>
+        <button data-route="analytics" type="button" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+          <span>📊</span>
+          <span>ระบบวิเคราะห์ข้อมูล</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Current Session Card -->
+    <div class="p-4 border-t border-slate-800 bg-slate-950/50">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div id="sessionName" class="text-sm font-semibold text-white truncate">ผู้เยี่ยมชม</div>
+          <div id="sessionRole" class="text-xs text-slate-400">ยังไม่ได้เข้าสู่ระบบ</div>
+        </div>
+        <button id="sidebarLogoutBtn" type="button" class="hidden text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white transition shrink-0">
+          ออก
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+
+    <!-- ==================== 1. หน้าหลัก (HOME) ==================== -->
+    <section id="view-home" class="page-view space-y-6">
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E3A8A] via-[#0F172A] to-[#0F766E] text-white p-6 sm:p-9 shadow-civic">
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="space-y-3 max-w-2xl">
+            <span class="inline-flex items-center gap-2 text-xs font-semibold px-3.5 py-1 rounded-full bg-white/15 text-teal-100 border border-white/20">
+              <span class="w-2 h-2 rounded-full bg-teal-300 animate-pulse"></span>
+              Smart Civic Portal • บริการภาครัฐโปร่งใส 24 ชม.
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-bold leading-tight tracking-tight">
+              ศูนย์รับเรื่องร้องเรียนร้องทุกข์ของประชาชน
+            </h2>
+            <p class="text-sm sm:text-base text-slate-100/90 leading-relaxed">
+              แจ้งปัญหาถนน ไฟฟ้า น้ำประปา ขยะ และความปลอดภัยในชุมชน พร้อมรหัสติดตามแบบเรียลไทม์ รายงานผลปฏิบัติงาน และแดชบอร์ดวิเคราะห์ข้อมูลสาธารณะ
+            </p>
+
+            <!-- Quick Ticket Tracking Search -->
+            <form onsubmit="handleHomeQuickTrack(event)" class="pt-2 flex flex-col sm:flex-row gap-2.5 max-w-xl">
+              <input id="homeQuickTrackInput" type="text" placeholder="ค้นหารหัสติดตามด่วน เช่น CMP-2026-1001 หรือเบอร์โทร..." class="flex-1 px-4 py-3 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 text-sm font-medium focus:ring-2 focus:ring-teal-300 focus:outline-none" />
+              <button type="submit" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow transition shrink-0">
+                ติดตามเรื่อง
+              </button>
+            </form>
+          </div>
+          <div class="flex flex-wrap lg:flex-col gap-3 shrink-0">
+            <button onclick="navigateTo('submit')" type="button" class="px-6 py-3.5 rounded-2xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold text-sm shadow-lg transition text-center">
+              + แจ้งเรื่องร้องเรียนใหม่
+            </button>
+            <button onclick="navigateTo('analytics')" type="button" class="px-6 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 transition text-center">
+              ดูรายงานวิเคราะห์ข้อมูล
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">เรื่องร้องเรียนทั้งหมด</div>
+          <div id="kpiTotal" class="text-3xl font-bold text-slate-900 mt-1">0</div>
+          <div class="text-xs text-teal-600 mt-2 font-medium">อัปเดตอัตโนมัติในเครื่อง</div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">รอดำเนินการ / ตรวจสอบ</div>
+          <div id="kpiPending" class="text-3xl font-bold text-amber-600 mt-1">0</div>
+          <div class="text-xs text-slate-400 mt-2">รับเรื่องและกำลังตรวจสอบ</div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">อยู่ระหว่างดำเนินการ</div>
+          <div id="kpiProgress" class="text-3xl font-bold text-sky-600 mt-1">0</div>
+          <div class="text-xs text-slate-400 mt-2">มอบหมายหน่วยงานแล้ว</div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">แก้ไขเสร็จสิ้น</div>
+          <div id="kpiDone" class="text-3xl font-bold text-emerald-600 mt-1">0</div>
+          <div id="kpiRate" class="text-xs text-emerald-700 mt-2 font-medium">อัตราสำเร็จ 0%</div>
+        </div>
+      </div>
+
+      <!-- Featured Categories -->
+      <div class="bg-white rounded-2xl p-6 shadow-civic border border-slate-200/70">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-slate-900">หมวดหมู่ยอดนิยม</h3>
+          <span class="text-xs text-slate-500">คลิกเพื่อแจ้งเรื่องในหมวดนั้นทันที</span>
+        </div>
+        <div id="homeCategoryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+      </div>
+
+      <!-- Recent Public Complaints & Announcements -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-civic border border-slate-200/70">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-slate-900">เรื่องร้องเรียนล่าสุด & เคสที่แก้ไขสำเร็จ</h3>
+            <button onclick="navigateTo('track')" type="button" class="text-sm text-[#1E3A8A] hover:underline font-semibold">ดูทั้งหมด →</button>
+          </div>
+          <div id="homeRecentList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-civic border border-slate-200/70 space-y-4">
+          <h3 class="text-lg font-bold text-slate-900">ประกาศประชาสัมพันธ์</h3>
+          <div class="space-y-3 text-sm">
+            <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80">
+              <div class="text-xs font-bold text-amber-800">แจ้งเตือน • กองช่าง</div>
+              <div class="font-semibold text-slate-900 mt-0.5">ปรับปรุงผิวจราจรถนนเลียบคลอง</div>
+              <p class="text-xs text-slate-600 mt-1">ปิดการจราจรชั่วคราว 1 เลน ช่วง 09:00–16:00 น. โปรดใช้เส้นทางเลี่ยง</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-teal-50/80 border border-teal-200/80">
+              <div class="text-xs font-bold text-teal-800">ข่าวดี • สิ่งแวดล้อม</div>
+              <div class="font-semibold text-slate-900 mt-0.5">เพิ่มรอบจัดเก็บขยะรีไซเคิลโซนชุมชน</div>
+              <p class="text-xs text-slate-600 mt-1">ให้บริการทุกวันพุธและวันเสาร์ ลดปัญหาขยะตกค้างในซอยย่อย</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. ระบบสมาชิก (MEMBER) ==================== -->
+    <section id="view-member" class="page-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">ระบบสมาชิก</h2>
+          <p class="text-sm text-slate-600">เข้าสู่ระบบ สมัครสมาชิก หรือแก้ไขข้อมูลส่วนตัว (จัดเก็บใน localStorage สำหรับใช้งานในเครื่อง)</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="quickFillDemo('citizen')" type="button" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold">
+            เติมบัญชีประชาชนตัวอย่าง
+          </button>
+          <button onclick="quickFillDemo('officer')" type="button" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold">
+            เติมบัญชีเจ้าหน้าที่ตัวอย่าง
+          </button>
+        </div>
+      </div>
+
+      <!-- Logged-in Profile Card -->
+      <div id="memberProfileCard" class="hidden bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-slate-900 text-teal-400 flex items-center justify-center text-xl font-bold" id="profileAvatar">U</div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 id="profileNameDisplay" class="text-xl font-bold text-slate-900">-</h3>
+                <span id="profileRoleBadge" class="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-teal-100 text-teal-800">ประชาชน</span>
+              </div>
+              <p id="profileEmailDisplay" class="text-sm text-slate-500">-</p>
+            </div>
+          </div>
+          <button onclick="logoutUser()" type="button" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-sm font-semibold transition">
+            ออกจากระบบ
+          </button>
+        </div>
+
+        <form id="profileEditForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+            <input id="editFullName" type="text" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">เบอร์โทรศัพท์</label>
+            <input id="editPhone" type="tel" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">ตำบล / อำเภอ / เขต</label>
+            <input id="editDistrict" type="text" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">หน่วยงาน (กรณีเจ้าหน้าที่)</label>
+            <input id="editDepartment" type="text" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+          <div class="md:col-span-2 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+              บันทึกการแก้ไขโปรไฟล์
+            </button>
+          </div>
+        </form>
+
+        <!-- Saved Complaints List -->
+        <div class="pt-4 border-t border-slate-100">
+          <h4 class="text-base font-bold text-slate-900 mb-3">คำร้องที่บันทึกไว้ / ประวัติการแจ้งของฉัน</h4>
+          <div id="memberSavedComplaints" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Auth Tabs (Login / Register) -->
+      <div id="authFormsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Login -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <h3 class="text-lg font-bold text-slate-900 mb-4">เข้าสู่ระบบ</h3>
+          <form id="loginForm" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">อีเมล</label>
+              <input id="loginEmail" type="email" required placeholder="citizen@demo.th" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน</label>
+              <input id="loginPassword" type="password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm transition">
+              เข้าสู่ระบบ
+            </button>
+          </form>
+        </div>
+
+        <!-- Register -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <h3 class="text-lg font-bold text-slate-900 mb-4">สมัครสมาชิกใหม่</h3>
+          <form id="registerForm" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+                <input id="regName" type="text" required placeholder="สมชาย ใจดี" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">เบอร์โทรศัพท์</label>
+                <input id="regPhone" type="tel" required placeholder="0812345678" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">อีเมล</label>
+              <input id="regEmail" type="email" required placeholder="name@example.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน (อย่างน้อย 6 ตัว)</label>
+                <input id="regPassword" type="password" minlength="6" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">ประเภทบัญชี</label>
+                <select id="regRole" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none bg-white">
+                  <option value="citizen">ประชาชน</option>
+                  <option value="officer">เจ้าหน้าที่</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+              ลงทะเบียนสมาชิก
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. ระบบร้องเรียน (SUBMIT) ==================== -->
+    <section id="view-submit" class="page-view hidden space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">ระบบร้องเรียนร้องทุกข์</h2>
+        <p class="text-sm text-slate-600">กรอกข้อมูลให้ครบถ้วน ระบบจะสร้างรหัสติดตามเรื่องอัตโนมัติทันทีหลังส่งคำร้อง</p>
+      </div>
+
+      <form id="complaintForm" class="bg-white rounded-2xl p-6 shadow-civic border border-slate-200/70 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">หมวดหมู่ปัญหา *</label>
+            <select id="cmpCategory" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 focus:outline-none">
+              <option value="ถนน">ถนน / ทางเท้า</option>
+              <option value="ไฟฟ้า">ไฟฟ้า / ไฟส่องสว่าง</option>
+              <option value="น้ำประปา">น้ำประปา / ท่อระบายน้ำ</option>
+              <option value="ขยะ">ขยะ / สิ่งแวดล้อม</option>
+              <option value="ความปลอดภัย">ความปลอดภัย / จราจร</option>
+              <option value="อื่นๆ">อื่นๆ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">ตำบล / เขต *</label>
+            <select id="cmpDistrict" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 focus:outline-none">
+              <option value="ต.ขุนทะเล">ต.ขุนทะเล</option>
+              <option value="ต.ตลาด">ต.ตลาด</option>
+              <option value="ต.บางกุ้ง">ต.บางกุ้ง</option>
+              <option value="ต.มะขามเตี้ย">ต.มะขามเตี้ย</option>
+              <option value="ต.วัดประดู่">ต.วัดประดู่</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">ระดับความเร่งด่วน *</label>
+            <select id="cmpUrgency" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 focus:outline-none">
+              <option value="ปกติ">ปกติ</option>
+              <option value="เร่งด่วน">เร่งด่วน</option>
+              <option value="ฉุกเฉิน">ฉุกเฉิน</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">พิกัด / จุดสังเกต (ไม่บังคับ)</label>
+            <input id="cmpCoords" type="text" placeholder="เช่น 9.1382, 99.3331" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">พื้นที่ / ถนน / ซอย *</label>
+          <input id="cmpLocation" type="text" required placeholder="เช่น ถนนสายหลัก หน้าตลาดสด" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">หัวข้อเรื่องร้องเรียน *</label>
+          <input id="cmpTitle" type="text" required placeholder="เช่น ไฟส่องสว่างดับต่อเนื่อง 3 คืน" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">รายละเอียดเพิ่มเติม *</label>
+          <textarea id="cmpDescription" rows="4" required placeholder="อธิบายลักษณะปัญหา ผลกระทบ และจุดสังเกตเพิ่มเติม..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <div class="text-sm font-semibold text-slate-900">ไม่ประสงค์ออกนาม (Anonymous Mode)</div>
+            <div class="text-xs text-slate-500">ซ่อนชื่อผู้แจ้งในรายงานสาธารณะ แต่ระบบยังเก็บเบอร์ติดต่อเพื่อประสานงาน</div>
+          </div>
+          <label class="inline-flex items-center cursor-pointer">
+            <input id="cmpAnonymous" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-teal-600 relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:bg-white after:rounded-full after:transition peer-checked:translate-x-5"></div>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อผู้แจ้ง *</label>
+            <input id="cmpReporterName" type="text" required placeholder="ชื่อ-นามสกุล" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">เบอร์โทรศัพท์ติดต่อ *</label>
+            <input id="cmpReporterPhone" type="tel" required placeholder="08XXXXXXXX" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Photo Attachment -->
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">แนบรูปภาพประกอบ (ไม่เกิน 2 MB)</label>
+          <input id="cmpPhoto" type="file" accept="image/*" class="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100" />
+          <div id="cmpPhotoPreviewWrap" class="hidden mt-3">
+            <img id="cmpPhotoPreview" src="" alt="ตัวอย่างรูปภาพ" class="max-h-56 rounded-xl border border-slate-200 object-cover" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <button type="reset" onclick="clearPhotoPreview()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">
+            ล้างข้อมูล
+          </button>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-[#1E3A8A] hover:bg-blue-900 text-white text-sm font-bold shadow transition">
+            ส่งเรื่องร้องเรียน
+          </button>
+        </div>
+      </form>
+
+      <!-- Receipt Banner after Submit -->
+      <div id="submitReceiptBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-6 space-y-2">
+        <div class="text-emerald-800 font-bold text-lg">บันทึกเรื่องร้องเรียนเรียบร้อยแล้ว!</div>
+        <p class="text-sm text-emerald-700">รหัสติดตามเรื่องของคุณคือ: <strong id="receiptCode" class="font-mono text-base bg-white px-2.5 py-0.5 rounded border border-emerald-300"></strong></p>
+        <div class="pt-2 flex gap-3">
+          <button id="receiptTrackBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold">
+            ไปที่หน้าติดตามเรื่องนี้
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. ระบบติดตาม (TRACK) ==================== -->
+    <section id="view-track" class="page-view hidden space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">ระบบติดตามสถานะเรื่องร้องเรียน</h2>
+        <p class="text-sm text-slate-600">ค้นหาด้วยรหัสติดตาม (เช่น CMP-2026-1001) เบอร์โทรศัพท์ หรือคำสำคัญ พร้อมแสดงไทม์ไลน์และส่งข้อความติดตาม</p>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <input id="trackQuery" type="text" placeholder="ค้นหารหัส / เบอร์โทร / หัวข้อ..." class="md:col-span-2 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+        <select id="trackStatusFilter" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 focus:outline-none">
+          <option value="ALL">ทุกสถานะ</option>
+          <option value="รับเรื่อง">รับเรื่อง</option>
+          <option value="กำลังตรวจสอบ">กำลังตรวจสอบ</option>
+          <option value="มอบหมายหน่วยงาน">มอบหมายหน่วยงาน</option>
+          <option value="ดำเนินการแก้ไข">ดำเนินการแก้ไข</option>
+          <option value="เสร็จสิ้น">เสร็จสิ้น</option>
+          <option value="ปิดเรื่อง">ปิดเรื่อง</option>
+        </select>
+        <button onclick="renderTrackResults()" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm">
+          ค้นหา
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Results List -->
+        <div id="trackList" class="lg:col-span-5 space-y-3 max-h-[720px] overflow-y-auto pr-1 scrollbar-thin"></div>
+
+        <!-- Detail & Timeline Panel -->
+        <div id="trackDetailPanel" class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 min-h-[380px]">
+          <div class="text-center text-slate-400 py-16">เลือกรายการทางซ้ายเพื่อดูไทม์ไลน์และรายละเอียด</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. ระบบเจ้าหน้าที่ (OFFICER) ==================== -->
+    <section id="view-officer" class="page-view hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">ระบบเจ้าหน้าที่ (Officer Portal)</h2>
+          <p class="text-sm text-slate-600">มอบหมายหน่วยงาน อัปเดตสถานะ บันทึกการแก้ไข ส่งออก CSV และพิมพ์รายงาน</p>
+        </div>
+        <div class="flex flex-wrap gap-2 no-print">
+          <button id="officerModeToggleBtn" onclick="toggleOfficerAccess()" type="button" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">
+            สลับโหมดเจ้าหน้าที่
+          </button>
+          <button onclick="exportComplaintsCSV()" type="button" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-semibold">
+            Export CSV
+          </button>
+          <button onclick="exportComplaintsJSON()" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+            Export JSON
+          </button>
+          <button onclick="openPrintModal()" type="button" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold">
+            พิมพ์รายงาน
+          </button>
+          <label class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer">
+            Import JSON
+            <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+          </label>
+          <button onclick="resetDemoData()" type="button" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-semibold transition">
+            รีเซ็ตข้อมูลตัวอย่าง
+          </button>
+        </div>
+      </div>
+
+      <!-- Access Notice if not officer -->
+      <div id="officerLockedBanner" class="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="text-sm text-amber-900">
+          <strong>หมายเหตุ:</strong> คุณกำลังดูในโหมดจำลอง สามารถกด "สลับโหมดเจ้าหน้าที่" หรือเข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่เพื่อใช้งานสิทธิ์แก้ไขข้อมูลเต็มรูปแบบ
+        </div>
+        <button onclick="quickLoginOfficer()" type="button" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shrink-0">
+          เข้าสู่ระบบเจ้าหน้าที่ทันที
+        </button>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap gap-3">
+        <input id="officerSearch" type="text" placeholder="ค้นหารหัส / หัวข้อ / พื้นที่..." class="flex-1 min-w-[200px] px-4 py-2 rounded-xl border border-slate-300 text-sm" />
+        <select id="officerCategoryFilter" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+          <option value="ALL">ทุกหมวดหมู่</option>
+          <option value="ถนน">ถนน</option>
+          <option value="ไฟฟ้า">ไฟฟ้า</option>
+          <option value="น้ำประปา">น้ำประปา</option>
+          <option value="ขยะ">ขยะ</option>
+          <option value="ความปลอดภัย">ความปลอดภัย</option>
+          <option value="อื่นๆ">อื่นๆ</option>
+        </select>
+        <select id="officerStatusFilter" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+          <option value="ALL">ทุกสถานะ</option>
+          <option value="รับเรื่อง">รับเรื่อง</option>
+          <option value="กำลังตรวจสอบ">กำลังตรวจสอบ</option>
+          <option value="มอบหมายหน่วยงาน">มอบหมายหน่วยงาน</option>
+          <option value="ดำเนินการแก้ไข">ดำเนินการแก้ไข</option>
+          <option value="เสร็จสิ้น">เสร็จสิ้น</option>
+          <option value="ปิดเรื่อง">ปิดเรื่อง</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-slate-900 text-slate-200 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3.5">รหัส</th>
+                <th class="px-4 py-3.5">เรื่อง & พื้นที่</th>
+                <th class="px-4 py-3.5">หมวด / เร่งด่วน</th>
+                <th class="px-4 py-3.5">หน่วยงาน</th>
+                <th class="px-4 py-3.5">สถานะ</th>
+                <th class="px-4 py-3.5 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="officerTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Officer Edit Panel -->
+      <div id="officerEditPanel" class="hidden bg-white rounded-2xl p-6 shadow-sm border-2 border-teal-500 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-slate-900">จัดการคำร้อง: <span id="editCmpCode" class="font-mono text-teal-700"></span></h3>
+          <button onclick="closeOfficerEdit()" type="button" class="text-sm text-slate-500 hover:text-slate-900">ปิด ✕</button>
+        </div>
+        <form id="officerUpdateForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <input type="hidden" id="editCmpId" />
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">สถานะ</label>
+            <select id="editCmpStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="รับเรื่อง">รับเรื่อง</option>
+              <option value="กำลังตรวจสอบ">กำลังตรวจสอบ</option>
+              <option value="มอบหมายหน่วยงาน">มอบหมายหน่วยงาน</option>
+              <option value="ดำเนินการแก้ไข">ดำเนินการแก้ไข</option>
+              <option value="เสร็จสิ้น">เสร็จสิ้น</option>
+              <option value="ปิดเรื่อง">ปิดเรื่อง</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">หน่วยงานที่รับผิดชอบ</label>
+            <input id="editCmpDept" type="text" placeholder="เช่น กองช่าง / การไฟฟ้าส่วนภูมิภาค" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เจ้าหน้าที่ผู้รับผิดชอบ</label>
+            <input id="editCmpOfficer" type="text" placeholder="เช่น น.ส.วิภาดา เจ้าหน้าที่" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">บันทึกการดำเนินงาน / ข้อความถึงประชาชน</label>
+            <textarea id="editCmpNote" rows="3" required placeholder="ระบุรายละเอียดการตรวจสอบหรือการแก้ไข..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+          </div>
+          <div class="md:col-span-3 flex justify-end gap-2">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-bold">
+              บันทึกการอัปเดต
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 6. ระบบวิเคราะห์ข้อมูล (ANALYTICS) ==================== -->
+    <section id="view-analytics" class="page-view hidden space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">ระบบวิเคราะห์ข้อมูล (Analytics Dashboard)</h2>
+        <p class="text-sm text-slate-600">สรุปสถิติเรื่องร้องเรียนตามหมวดหมู่ สถานะ แนวโน้มรายเดือน และตารางแยกตามตำบล/เขต</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs text-slate-500">อัตราการแก้ไขเสร็จสิ้น</div>
+          <div id="anaResolutionRate" class="text-3xl font-bold text-emerald-600 mt-1">0%</div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs text-slate-500">หมวดหมู่ที่พบมากที่สุด</div>
+          <div id="anaTopCategory" class="text-2xl font-bold text-slate-900 mt-1">-</div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs text-slate-500">เรื่องเร่งด่วน / ฉุกเฉิน</div>
+          <div id="anaUrgentCount" class="text-3xl font-bold text-rose-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl p-6 shadow-civic border border-slate-200/70">
+          <h3 class="text-base font-bold text-slate-900 mb-4">สัดส่วนเรื่องร้องเรียนตามหมวดหมู่</h3>
+          <div class="h-72">
+            <canvas id="chartCategory"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-civic border border-slate-200/70">
+          <h3 class="text-base font-bold text-slate-900 mb-4">สัดส่วนตามสถานะการดำเนินงาน</h3>
+          <div class="h-72">
+            <canvas id="chartStatus"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 shadow-civic border border-slate-200/70">
+        <h3 class="text-base font-bold text-slate-900 mb-4">แนวโน้มเรื่องร้องเรียนรายเดือน</h3>
+        <div class="h-72">
+          <canvas id="chartMonthly"></canvas>
+        </div>
+      </div>
+
+      <!-- District Breakdown Table -->
+      <div class="bg-white rounded-2xl p-6 shadow-civic border border-slate-200/70">
+        <h3 class="text-base font-bold text-slate-900 mb-4">สรุปเรื่องร้องเรียนแยกตามตำบล / เขต</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">ตำบล / เขต</th>
+                <th class="px-4 py-3">ทั้งหมด</th>
+                <th class="px-4 py-3">กำลังดำเนินการ</th>
+                <th class="px-4 py-3">เสร็จสิ้น</th>
+                <th class="px-4 py-3">สัดส่วนสำเร็จ</th>
+              </tr>
+            </thead>
+            <tbody id="analyticsDistrictTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Print Report Modal -->
+  <div id="printModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-lg font-bold text-slate-900">ตัวอย่างรายงานสรุปเรื่องร้องเรียน</h3>
+        <button onclick="closePrintModal()" type="button" class="text-slate-500 hover:text-slate-900">✕</button>
+      </div>
+      <div id="printModalSummary" class="text-sm text-slate-700 space-y-2"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closePrintModal()" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold">ปิด</button>
+        <button onclick="window.print()" type="button" class="px-5 py-2 rounded-xl bg-[#1E3A8A] text-white text-sm font-bold">พิมพ์ทันที</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] space-y-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none no-print"></div>
+
+  <script>
+    const STORAGE_KEYS = {
+      USERS: 'scp_users_v1',
+      SESSION: 'scp_session_v1',
+      COMPLAINTS: 'scp_complaints_v1',
+      OFFICER_DEMO: 'scp_officer_demo_v1'
+    };
+
+    const STATUS_ORDER = ['รับเรื่อง', 'กำลังตรวจสอบ', 'มอบหมายหน่วยงาน', 'ดำเนินการแก้ไข', 'เสร็จสิ้น'];
+
+    const STATUS_BADGE = {
+      'รับเรื่อง': 'bg-slate-100 text-slate-800 border-slate-200',
+      'กำลังตรวจสอบ': 'bg-amber-100 text-amber-800 border-amber-200',
+      'มอบหมายหน่วยงาน': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      'ดำเนินการแก้ไข': 'bg-sky-100 text-sky-800 border-sky-200',
+      'เสร็จสิ้น': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      'ปิดเรื่อง': 'bg-teal-100 text-teal-800 border-teal-200'
+    };
+
+    const CATEGORY_META = [
+      { key: 'ถนน', label: 'ถนน / ทางเท้า', icon: '🛣️' },
+      { key: 'ไฟฟ้า', label: 'ไฟฟ้าส่องสว่าง', icon: '💡' },
+      { key: 'น้ำประปา', label: 'น้ำประปา', icon: '💧' },
+      { key: 'ขยะ', label: 'ขยะ / สิ่งแวดล้อม', icon: '♻️' },
+      { key: 'ความปลอดภัย', label: 'ความปลอดภัย', icon: '🛡️' },
+      { key: 'อื่นๆ', label: 'อื่นๆ', icon: '📌' }
+    ];
+
+    function simpleHash(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return 'h_' + Math.abs(hash).toString(16);
+    }
+
+    function createSeedUsers() {
+      return [
+        {
+          id: 'u-citizen-1',
+          fullName: 'สมชาย ใจดี',
+          email: 'citizen@demo.th',
+          phone: '0812345678',
+          passwordHash: simpleHash('123456'),
+          role: 'citizen',
+          district: 'ต.ขุนทะเล อ.เมืองสุราษฎร์ธานี',
+          department: ''
+        },
+        {
+          id: 'u-officer-1',
+          fullName: 'วิภาดา พิทักษ์เมือง',
+          email: 'officer@demo.th',
+          phone: '0898765432',
+          passwordHash: simpleHash('officer123'),
+          role: 'officer',
+          district: 'สำนักงานเทศบาล',
+          department: 'กองช่างและสำนักปลัด'
+        }
+      ];
+    }
+
+    function createSeedComplaints() {
+      return [
+        {
+          id: 'c-1001',
+          code: 'CMP-2026-1001',
+          category: 'ไฟฟ้า',
+          district: 'ต.ขุนทะเล',
+          urgency: 'เร่งด่วน',
+          coords: '9.1382, 99.3331',
+          anonymous: false,
+          title: 'ไฟส่องสว่างดับบริเวณทางแยกหน้าโรงเรียน',
+          description: 'เสาไฟฟ้าส่องสว่างดับ 3 ต้น ทำให้ช่วงเช้ามืดและหัวค่ำมืดมาก เสี่ยงต่อการเกิดอุบัติเหตุ',
+          location: 'ถนนสายหลัก หน้าโรงเรียนชุมชน',
+          reporterName: 'สมชาย ใจดี',
+          reporterPhone: '0812345678',
+          photo: '',
+          rating: 5,
+          status: 'ดำเนินการแก้ไข',
+          department: 'กองช่างไฟฟ้า',
+          officerName: 'วิภาดา พิทักษ์เมือง',
+          createdAt: '2026-10-04T08:30:00',
+          updatedAt: '2026-10-05T14:15:00',
+          timeline: [
+            { time: '2026-10-04 08:30', actor: 'ระบบ', status: 'รับเรื่อง', note: 'รับเรื่องร้องเรียนเข้าสู่ระบบเรียบร้อยแล้ว' },
+            { time: '2026-10-05 14:15', actor: 'วิภาดา พิทักษ์เมือง', status: 'ดำเนินการแก้ไข', note: 'ประสานชุดซ่อมบำรุงลงพื้นที่ตรวจสอบหลอดไฟและเบรกเกอร์' }
+          ]
+        },
+        {
+          id: 'c-1002',
+          code: 'CMP-2026-1002',
+          category: 'ขยะ',
+          district: 'ต.ตลาด',
+          urgency: 'ปกติ',
+          coords: '9.1415, 99.3240',
+          anonymous: false,
+          title: 'จุดพักขยะมีเศษใบไม้และขยะตกค้างเกินกำหนด',
+          description: 'ขอให้จัดเก็บขยะเพิ่มเติมบริเวณซอย 4 หลังตลาดสด เนื่องจากมีปริมาณมากในช่วงวันหยุด',
+          location: 'ซอย 4 หลังตลาดสด',
+          reporterName: 'นงลักษณ์ สุขสันต์',
+          reporterPhone: '0825551122',
+          photo: '',
+          rating: 5,
+          status: 'เสร็จสิ้น',
+          department: 'กองสาธารณสุขและสิ่งแวดล้อม',
+          officerName: 'อนุชา รักสะอาด',
+          createdAt: '2026-11-12T10:00:00',
+          updatedAt: '2026-11-13T16:00:00',
+          timeline: [
+            { time: '2026-11-12 10:00', actor: 'ระบบ', status: 'รับเรื่อง', note: 'รับเรื่องร้องเรียนเรียบร้อย' },
+            { time: '2026-11-13 16:00', actor: 'อนุชา รักสะอาด', status: 'เสร็จสิ้น', note: 'รถเก็บขยะเข้าดำเนินการทำความสะอาดและฉีดล้างพื้นที่แล้ว' }
+          ]
+        },
+        {
+          id: 'c-1003',
+          code: 'CMP-2026-1003',
+          category: 'ถนน',
+          district: 'ต.บางกุ้ง',
+          urgency: 'ฉุกเฉิน',
+          coords: '9.1290, 99.3188',
+          anonymous: true,
+          title: 'ผิวถนนทรุดตัวเป็นหลุมลึกเลนซ้าย',
+          description: 'พบรอยทรุดตัวลึกประมาณ 15 ซม. รถจักรยานยนต์เสียหลักบ่อยครั้ง',
+          location: 'ถนนเลียบคลอง กม.2',
+          reporterName: 'กิตติพงศ์ มีสุข',
+          reporterPhone: '0869994433',
+          photo: '',
+          rating: 0,
+          status: 'มอบหมายหน่วยงาน',
+          department: 'กองช่างโยธา',
+          officerName: 'วิภาดา พิทักษ์เมือง',
+          createdAt: '2026-12-18T09:20:00',
+          updatedAt: '2026-12-19T11:10:00',
+          timeline: [
+            { time: '2026-12-18 09:20', actor: 'ระบบ', status: 'รับเรื่อง', note: 'รับเรื่องร้องเรียนฉุกเฉิน' },
+            { time: '2026-12-19 11:10', actor: 'วิภาดา พิทักษ์เมือง', status: 'มอบหมายหน่วยงาน', note: 'วางกรวยจราจรชั่วคราวและมอบหมายวิศวกรประเมินงบซ่อม' }
+          ]
+        },
+        {
+          id: 'c-1004',
+          code: 'CMP-2026-1004',
+          category: 'น้ำประปา',
+          district: 'ต.ขุนทะเล',
+          urgency: 'เร่งด่วน',
+          coords: '9.1341, 99.3412',
+          anonymous: false,
+          title: 'น้ำประปาไหลอ่อนและมีตะกอนขุ่น',
+          description: 'ช่วงเวลา 18.00-21.00 น. น้ำไหลอ่อนมากในหมู่บ้านจัดสรรโซน B',
+          location: 'หมู่บ้านโซน B',
+          reporterName: 'สมชาย ใจดี',
+          reporterPhone: '0812345678',
+          photo: '',
+          rating: 0,
+          status: 'รับเรื่อง',
+          department: '',
+          officerName: '',
+          createdAt: '2026-12-21T17:45:00',
+          updatedAt: '2026-12-21T17:45:00',
+          timeline: [
+            { time: '2026-12-21 17:45', actor: 'ระบบ', status: 'รับเรื่อง', note: 'รอเจ้าหน้าที่ตรวจสอบและมอบหมายหน่วยงาน' }
+          ]
+        }
+      ];
+    }
+
+    function loadState() {
+      try {
+        if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
+          localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(createSeedUsers()));
+        }
+        if (!localStorage.getItem(STORAGE_KEYS.COMPLAINTS)) {
+          localStorage.setItem(STORAGE_KEYS.COMPLAINTS, JSON.stringify(createSeedComplaints()));
+        }
+      } catch (err) {
+        console.error('Storage init error:', err);
+      }
+    }
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+    }
+    function saveUsers(users) {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    }
+    function getSession() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
+    }
+    function setSession(user) {
+      if (user) {
+        localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(user));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.SESSION);
+      }
+      updateSessionUI();
+    }
+    function getComplaints() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.COMPLAINTS) || '[]');
+    }
+    function saveComplaints(list) {
+      localStorage.setItem(STORAGE_KEYS.COMPLAINTS, JSON.stringify(list));
+      updateBadges();
+    }
+    function isOfficerDemoUnlocked() {
+      return localStorage.getItem(STORAGE_KEYS.OFFICER_DEMO) === '1';
+    }
+    function hasOfficerAccess() {
+      const s = getSession();
+      return (s && s.role === 'officer') || isOfficerDemoUnlocked();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-slate-900 text-white border-teal-500',
+        error: 'bg-rose-700 text-white border-rose-400',
+        info: 'bg-slate-800 text-white border-sky-400'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border-l-4 rounded-xl px-4 py-3 shadow-lg text-sm font-medium ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 250ms';
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    function navigateTo(route) {
+      document.querySelectorAll('.page-view').forEach(v => v.classList.add('hidden'));
+      const target = document.getElementById(`view-${route}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.classList.toggle('nav-active', btn.dataset.route === route);
+      });
+
+      closeMobileDrawer();
+
+      if (route === 'home') renderHome();
+      if (route === 'member') renderMemberView();
+      if (route === 'submit') prefillReporterFromSession();
+      if (route === 'track') renderTrackResults();
+      if (route === 'officer') renderOfficerView();
+      if (route === 'analytics') renderAnalytics();
+    }
+
+    function closeMobileDrawer() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.add('hidden');
+    }
+
+    function openMobileDrawer() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.remove('hidden');
+    }
+
+    function updateSessionUI() {
+      const session = getSession();
+      const nameEl = document.getElementById('sessionName');
+      const roleEl = document.getElementById('sessionRole');
+      const logoutBtn = document.getElementById('sidebarLogoutBtn');
+      const mobileAuthBtn = document.getElementById('mobileQuickAuthBtn');
+
+      if (session) {
+        nameEl.textContent = session.fullName;
+        roleEl.textContent = session.role === 'officer' ? 'เจ้าหน้าที่ภาครัฐ' : 'สมาชิกประชาชน';
+        logoutBtn.classList.remove('hidden');
+        mobileAuthBtn.textContent = 'โปรไฟล์';
+        mobileAuthBtn.onclick = () => navigateTo('member');
+      } else {
+        nameEl.textContent = 'ผู้เยี่ยมชม';
+        roleEl.textContent = 'ยังไม่ได้เข้าสู่ระบบ';
+        logoutBtn.classList.add('hidden');
+        mobileAuthBtn.textContent = 'เข้าสู่ระบบ';
+        mobileAuthBtn.onclick = () => navigateTo('member');
+      }
+    }
+
+    function updateBadges() {
+      const complaints = getComplaints();
+      const openCount = complaints.filter(c => !['เสร็จสิ้น', 'ปิดเรื่อง'].includes(c.status)).length;
+      document.getElementById('officerBadge').textContent = openCount;
+    }
+
+    function handleHomeQuickTrack(e) {
+      e.preventDefault();
+      const q = document.getElementById('homeQuickTrackInput').value.trim();
+      document.getElementById('trackQuery').value = q;
+      selectedTrackCode = null;
+      navigateTo('track');
+    }
+
+    function quickSubmitCategory(category) {
+      navigateTo('submit');
+      const sel = document.getElementById('cmpCategory');
+      if (sel) sel.value = category;
+      showToast(`เลือกหมวดหมู่ "${category}" แล้ว`, 'info');
+    }
+
+    // ==================== HOME ====================
+    function renderHome() {
+      const list = getComplaints();
+      const total = list.length;
+      const pending = list.filter(c => ['รับเรื่อง', 'กำลังตรวจสอบ'].includes(c.status)).length;
+      const progress = list.filter(c => ['มอบหมายหน่วยงาน', 'ดำเนินการแก้ไข'].includes(c.status)).length;
+      const done = list.filter(c => ['เสร็จสิ้น', 'ปิดเรื่อง'].includes(c.status)).length;
+      const rate = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiPending').textContent = pending;
+      document.getElementById('kpiProgress').textContent = progress;
+      document.getElementById('kpiDone').textContent = done;
+      document.getElementById('kpiRate').textContent = `อัตราสำเร็จ ${rate}%`;
+
+      const catGrid = document.getElementById('homeCategoryGrid');
+      catGrid.innerHTML = CATEGORY_META.map(m => {
+        const count = list.filter(c => c.category === m.key).length;
+        return `
+          <button onclick="quickSubmitCategory('${m.key}')" type="button" class="p-3.5 rounded-2xl border border-slate-200 hover:border-teal-500 hover:bg-teal-50/40 transition text-left space-y-1">
+            <div class="text-xl">${m.icon}</div>
+            <div class="text-xs font-bold text-slate-900">${m.label}</div>
+            <div class="text-[11px] text-slate-500">${count} เรื่อง</div>
+          </button>
+        `;
+      }).join('');
+
+      const recentContainer = document.getElementById('homeRecentList');
+      const recent = [...list].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 4);
+
+      recentContainer.innerHTML = recent.map(item => `
+        <div onclick="openComplaintInTrack('${item.code}')" class="cursor-pointer p-4 rounded-xl border border-slate-200 hover:border-teal-500 bg-slate-50/60 transition space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-[#1E3A8A] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">${item.code}</span>
+            <span class="text-xs px-2.5 py-0.5 rounded-full border font-medium ${STATUS_BADGE[item.status] || ''}">${item.status}</span>
+          </div>
+          <div class="font-bold text-slate-900 text-sm">${escapeHtml(item.title)}</div>
+          <div class="text-xs text-slate-500 flex items-center justify-between">
+            <span>${escapeHtml(item.district || '')} • ${escapeHtml(item.category)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== MEMBER ====================
+    function renderMemberView() {
+      const session = getSession();
+      const profileCard = document.getElementById('memberProfileCard');
+      const authContainer = document.getElementById('authFormsContainer');
+
+      if (session) {
+        profileCard.classList.remove('hidden');
+        authContainer.classList.add('hidden');
+        document.getElementById('profileAvatar').textContent = session.fullName.charAt(0).toUpperCase();
+        document.getElementById('profileNameDisplay').textContent = session.fullName;
+        document.getElementById('profileEmailDisplay').textContent = session.email;
+        const badge = document.getElementById('profileRoleBadge');
+        badge.textContent = session.role === 'officer' ? 'เจ้าหน้าที่' : 'ประชาชน';
+        badge.className = session.role === 'officer'
+          ? 'text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800'
+          : 'text-xs px-2.5 py-0.5 rounded-full font-semibold bg-teal-100 text-teal-800';
+
+        document.getElementById('editFullName').value = session.fullName || '';
+        document.getElementById('editPhone').value = session.phone || '';
+        document.getElementById('editDistrict').value = session.district || '';
+        document.getElementById('editDepartment').value = session.department || '';
+
+        const savedWrap = document.getElementById('memberSavedComplaints');
+        const mine = getComplaints().filter(c => c.reporterPhone === session.phone || c.reporterName === session.fullName);
+        savedWrap.innerHTML = mine.length ? mine.map(item => `
+          <div onclick="openComplaintInTrack('${item.code}')" class="cursor-pointer p-3.5 rounded-xl border border-slate-200 hover:border-teal-500 bg-slate-50/70 transition">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-mono font-bold text-[#1E3A8A]">${item.code}</span>
+              <span class="px-2 py-0.5 rounded-full border ${STATUS_BADGE[item.status] || ''}">${item.status}</span>
+            </div>
+            <div class="text-sm font-semibold text-slate-900">${escapeHtml(item.title)}</div>
+          </div>
+        `).join('') : '<div class="text-xs text-slate-400 col-span-2">ยังไม่มีรายการร้องเรียนที่ผูกกับบัญชีนี้</div>';
+      } else {
+        profileCard.classList.add('hidden');
+        authContainer.classList.remove('hidden');
+      }
+    }
+
+    function quickFillDemo(type) {
+      if (type === 'officer') {
+        document.getElementById('loginEmail').value = 'officer@demo.th';
+        document.getElementById('loginPassword').value = 'officer123';
+      } else {
+        document.getElementById('loginEmail').value = 'citizen@demo.th';
+        document.getElementById('loginPassword').value = '123456';
+      }
+      showToast('เติมข้อมูลบัญชีตัวอย่างเรียบร้อย', 'info');
+    }
+
+    function quickLoginOfficer() {
+      const officer = getUsers().find(u => u.role === 'officer');
+      if (officer) {
+        const { passwordHash, ...safeUser } = officer;
+        setSession(safeUser);
+        showToast(`เข้าสู่ระบบเจ้าหน้าที่: ${officer.fullName}`);
+        renderOfficerView();
+      }
+    }
+
+    function logoutUser() {
+      setSession(null);
+      localStorage.removeItem(STORAGE_KEYS.OFFICER_DEMO);
+      showToast('ออกจากระบบเรียบร้อย', 'info');
+      renderMemberView();
+    }
+
+    // ==================== SUBMIT ====================
+    let currentPhotoDataUrl = '';
+
+    function clearPhotoPreview() {
+      currentPhotoDataUrl = '';
+      document.getElementById('cmpPhotoPreviewWrap').classList.add('hidden');
+      document.getElementById('cmpPhotoPreview').src = '';
+    }
+
+    function prefillReporterFromSession() {
+      const s = getSession();
+      if (s) {
+        const nameInput = document.getElementById('cmpReporterName');
+        const phoneInput = document.getElementById('cmpReporterPhone');
+        if (!nameInput.value) nameInput.value = s.fullName || '';
+        if (!phoneInput.value) phoneInput.value = s.phone || '';
+      }
+    }
+
+    function generateTrackingCode(existing) {
+      const year = new Date().getFullYear();
+      let num = 1000 + existing.length + 1;
+      let code = `CMP-${year}-${num}`;
+      while (existing.some(c => c.code === code)) {
+        num += 1;
+        code = `CMP-${year}-${num}`;
+      }
+      return code;
+    }
+
+    // ==================== TRACK ====================
+    let selectedTrackCode = null;
+
+    function openComplaintInTrack(code) {
+      selectedTrackCode = code;
+      document.getElementById('trackQuery').value = code;
+      navigateTo('track');
+    }
+
+    function renderTrackResults() {
+      const query = (document.getElementById('trackQuery').value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('trackStatusFilter').value;
+      const list = getComplaints().filter(c => {
+        const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
+        const matchesQuery = !query ||
+          c.code.toLowerCase().includes(query) ||
+          c.title.toLowerCase().includes(query) ||
+          c.location.toLowerCase().includes(query) ||
+          c.reporterPhone.toLowerCase().includes(query);
+        return matchesStatus && matchesQuery;
+      });
+
+      const listEl = document.getElementById('trackList');
+      if (!list.length) {
+        listEl.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-slate-500 border border-slate-200">ไม่พบเรื่องร้องเรียนที่ตรงกับเงื่อนไข</div>';
+        document.getElementById('trackDetailPanel').innerHTML = '<div class="text-center text-slate-400 py-16">ไม่มีข้อมูลให้แสดง</div>';
+        return;
+      }
+
+      if (!selectedTrackCode || !list.some(c => c.code === selectedTrackCode)) {
+        selectedTrackCode = list[0].code;
+      }
+
+      listEl.innerHTML = list.map(c => `
+        <button onclick="selectTrackItem('${c.code}')" type="button" class="w-full text-left p-4 rounded-2xl border transition ${c.code === selectedTrackCode ? 'bg-teal-50/70 border-teal-500 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-mono text-xs font-bold text-slate-800">${c.code}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full border font-medium ${STATUS_BADGE[c.status] || ''}">${c.status}</span>
+          </div>
+          <div class="font-bold text-slate-900 text-sm line-clamp-1">${escapeHtml(c.title)}</div>
+          <div class="text-xs text-slate-500 mt-1">${escapeHtml(c.category)} • ${escapeHtml(c.location)}</div>
+        </button>
+      `).join('');
+
+      renderTrackDetail(selectedTrackCode);
+    }
+
+    function selectTrackItem(code) {
+      selectedTrackCode = code;
+      renderTrackResults();
+    }
+
+    function renderTrackDetail(code) {
+      const item = getComplaints().find(c => c.code === code);
+      const panel = document.getElementById('trackDetailPanel');
+      if (!item) return;
+
+      const currentIdx = STATUS_ORDER.indexOf(item.status);
+      const stepperHtml = STATUS_ORDER.map((st, idx) => {
+        const active = currentIdx === -1 ? idx === 0 : idx <= currentIdx;
+        return `
+          <div class="flex-1 min-w-[92px]">
+            <div class="h-2 rounded-full ${active ? 'bg-teal-600' : 'bg-slate-200'}"></div>
+            <div class="text-[11px] mt-1.5 font-medium ${active ? 'text-teal-800' : 'text-slate-400'}">${st}</div>
+          </div>
+        `;
+      }).join('');
+
+      const timelineHtml = (item.timeline || []).map(t => `
+        <div class="relative pl-6 pb-4 border-l-2 border-teal-500 last:border-transparent">
+          <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-teal-600"></span>
+          <div class="text-xs text-slate-400">${escapeHtml(t.time)} • โดย ${escapeHtml(t.actor)}</div>
+          <div class="text-sm font-semibold text-slate-900">${escapeHtml(t.status)}</div>
+          <div class="text-sm text-slate-600 mt-0.5">${escapeHtml(t.note)}</div>
+        </div>
+      `).join('');
+
+      const starsHtml = [1, 2, 3, 4, 5].map(n => `
+        <button onclick="rateComplaint('${item.id}', ${n})" type="button" class="text-xl transition ${n <= (item.rating || 0) ? 'text-amber-400 scale-110' : 'text-slate-300 hover:text-amber-300'}" aria-label="ให้คะแนน ${n} ดาว">★</button>
+      `).join('');
+
+      panel.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <div class="font-mono text-sm font-bold text-[#1E3A8A]">${item.code}</div>
+              <h3 class="text-xl font-bold text-slate-900 mt-0.5">${escapeHtml(item.title)}</h3>
+              <div class="text-xs text-slate-500 mt-1">${escapeHtml(item.district || '')} • หมวด: ${escapeHtml(item.category)} • ความเร่งด่วน: ${escapeHtml(item.urgency)} • พื้นที่: ${escapeHtml(item.location)}</div>
+            </div>
+            <span class="text-xs px-3 py-1 rounded-full border font-semibold ${STATUS_BADGE[item.status] || ''}">${item.status}</span>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto pb-1">${stepperHtml}</div>
+
+          <p class="text-sm text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200 leading-relaxed">${escapeHtml(item.description)}</p>
+
+          ${item.photo ? `<img src="${item.photo}" alt="รูปภาพประกอบ" class="max-h-64 rounded-xl border border-slate-200 object-cover" />` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl">
+            <div><span class="text-slate-400">ผู้แจ้ง:</span> <strong class="text-slate-800">${item.anonymous ? 'ไม่ประสงค์ออกนาม' : escapeHtml(item.reporterName)}</strong></div>
+            <div><span class="text-slate-400">หน่วยงาน:</span> <strong class="text-slate-800">${escapeHtml(item.department || 'รอการมอบหมาย')}</strong></div>
+            <div><span class="text-slate-400">พิกัด:</span> <strong class="text-slate-800">${escapeHtml(item.coords || '-')}</strong></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 border border-amber-200/70 rounded-xl px-4 py-3">
+            <span class="text-xs font-semibold text-amber-900">ประเมินความพึงพอใจต่อการให้บริการ:</span>
+            <div class="flex items-center gap-1">${starsHtml}</div>
+          </div>
+
+          <div>
+            <h4 class="text-sm font-bold text-slate-900 mb-3">ไทม์ไลน์การดำเนินงาน</h4>
+            <div class="space-y-1">${timelineHtml}</div>
+          </div>
+
+          <form onsubmit="addCitizenComment(event, '${item.id}')" class="pt-3 border-t border-slate-100 flex gap-2">
+            <input id="citizenCommentInput" type="text" required placeholder="ส่งข้อความติดตามหรือข้อมูลเพิ่มเติม..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#1E3A8A] hover:bg-blue-900 text-white text-sm font-semibold shrink-0">ส่งข้อความ</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function rateComplaint(id, rating) {
+      const list = getComplaints();
+      const target = list.find(c => c.id === id);
+      if (!target) return;
+      target.rating = rating;
+      saveComplaints(list);
+      showToast(`บันทึกคะแนนความพึงพอใจ ${rating} ดาวเรียบร้อย`);
+      renderTrackDetail(target.code);
+    }
+
+    function addCitizenComment(e, id) {
+      e.preventDefault();
+      const input = document.getElementById('citizenCommentInput');
+      const note = input.value.trim();
+      if (!note) return;
+
+      const list = getComplaints();
+      const target = list.find(c => c.id === id);
+      if (!target) return;
+
+      const session = getSession();
+      const actor = session ? session.fullName : target.reporterName || 'ประชาชน';
+      const now = new Date().toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' });
+      target.timeline.push({ time: now, actor, status: 'ข้อความติดตาม', note });
+      target.updatedAt = new Date().toISOString();
+
+      saveComplaints(list);
+      input.value = '';
+      showToast('ส่งข้อความติดตามเรียบร้อย');
+      renderTrackResults();
+    }
+
+    // ==================== OFFICER ====================
+    function toggleOfficerAccess() {
+      const next = !isOfficerDemoUnlocked();
+      localStorage.setItem(STORAGE_KEYS.OFFICER_DEMO, next ? '1' : '0');
+      showToast(next ? 'เปิดโหมดจำลองเจ้าหน้าที่แล้ว' : 'ปิดโหมดจำลองเจ้าหน้าที่แล้ว', 'info');
+      renderOfficerView();
+    }
+
+    function renderOfficerView() {
+      const banner = document.getElementById('officerLockedBanner');
+      banner.classList.toggle('hidden', hasOfficerAccess());
+
+      const search = (document.getElementById('officerSearch').value || '').trim().toLowerCase();
+      const cat = document.getElementById('officerCategoryFilter').value;
+      const st = document.getElementById('officerStatusFilter').value;
+
+      const list = getComplaints().filter(c => {
+        const okCat = cat === 'ALL' || c.category === cat;
+        const okSt = st === 'ALL' || c.status === st;
+        const okQ = !search ||
+          c.code.toLowerCase().includes(search) ||
+          c.title.toLowerCase().includes(search) ||
+          c.location.toLowerCase().includes(search);
+        return okCat && okSt && okQ;
+      });
+
+      const tbody = document.getElementById('officerTableBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">ไม่พบรายการ</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(c => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-mono text-xs font-bold text-slate-800 whitespace-nowrap">${c.code}</td>
+          <td class="px-4 py-3">
+            <div class="font-semibold text-slate-900">${escapeHtml(c.title)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(c.location)}</div>
+          </td>
+          <td class="px-4 py-3 text-xs whitespace-nowrap">
+            <div>${escapeHtml(c.category)}</div>
+            <span class="text-amber-700 font-medium">${escapeHtml(c.urgency)}</span>
+          </td>
+          <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(c.department || '-')}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <span class="text-xs px-2.5 py-0.5 rounded-full border font-medium ${STATUS_BADGE[c.status] || ''}">${c.status}</span>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+            <button onclick="openOfficerEdit('${c.id}')" type="button" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold">จัดการ</button>
+            <button onclick="deleteComplaint('${c.id}')" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-semibold">ลบ</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openOfficerEdit(id) {
+      if (!hasOfficerAccess()) {
+        showToast('กรุณาเปิดโหมดเจ้าหน้าที่หรือเข้าสู่ระบบเจ้าหน้าที่ก่อน', 'error');
+        return;
+      }
+      const c = getComplaints().find(item => item.id === id);
+      if (!c) return;
+
+      document.getElementById('editCmpId').value = c.id;
+      document.getElementById('editCmpCode').textContent = c.code;
+      document.getElementById('editCmpStatus').value = c.status;
+      document.getElementById('editCmpDept').value = c.department || '';
+      document.getElementById('editCmpOfficer').value = c.officerName || '';
+      document.getElementById('editCmpNote').value = '';
+      document.getElementById('officerEditPanel').classList.remove('hidden');
+      document.getElementById('officerEditPanel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closeOfficerEdit() {
+      document.getElementById('officerEditPanel').classList.add('hidden');
+    }
+
+    function deleteComplaint(id) {
+      if (!hasOfficerAccess()) {
+        showToast('ไม่มีสิทธิ์ลบข้อมูลในโหมดปัจจุบัน', 'error');
+        return;
+      }
+      const updated = getComplaints().filter(c => c.id !== id);
+      saveComplaints(updated);
+      showToast('ลบรายการเรียบร้อย', 'info');
+      renderOfficerView();
+    }
+
+    function openPrintModal() {
+      const list = getComplaints();
+      const done = list.filter(c => ['เสร็จสิ้น', 'ปิดเรื่อง'].includes(c.status)).length;
+      document.getElementById('printModalSummary').innerHTML = `
+        <p>จำนวนเรื่องร้องเรียนทั้งหมด: <strong>${list.length}</strong> เรื่อง (เสร็จสิ้น <strong>${done}</strong> เรื่อง)</p>
+        <ul class="list-disc pl-5 space-y-1 text-xs">
+          ${list.map(c => `<li><strong>${c.code}</strong> — ${escapeHtml(c.title)} (${escapeHtml(c.status)})</li>`).join('')}
+        </ul>
+      `;
+      document.getElementById('printModal').classList.remove('hidden');
+    }
+
+    function closePrintModal() {
+      document.getElementById('printModal').classList.add('hidden');
+    }
+
+    function exportComplaintsJSON() {
+      const data = JSON.stringify(getComplaints(), null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `complaints-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ส่งออกไฟล์ JSON เรียบร้อย');
+    }
+
+    function exportComplaintsCSV() {
+      const rows = getComplaints();
+      const headers = ['code', 'category', 'district', 'urgency', 'status', 'department', 'title', 'location', 'createdAt'];
+      const csvLines = [
+        headers.join(','),
+        ...rows.map(r => headers.map(h => `"${String(r[h] || '').replace(/"/g, '""')}"`).join(','))
+      ];
+      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `complaints-report-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ส่งออกไฟล์ CSV เรียบร้อย');
+    }
+
+    function resetDemoData() {
+      localStorage.setItem(STORAGE_KEYS.COMPLAINTS, JSON.stringify(createSeedComplaints()));
+      updateBadges();
+      showToast('รีเซ็ตข้อมูลตัวอย่างเรียบร้อย', 'info');
+      renderOfficerView();
+    }
+
+    // ==================== ANALYTICS ====================
+    let charts = {};
+
+    function renderAnalytics() {
+      const list = getComplaints();
+      const total = list.length;
+      const done = list.filter(c => ['เสร็จสิ้น', 'ปิดเรื่อง'].includes(c.status)).length;
+      const rate = total ? Math.round((done / total) * 100) : 0;
+      const urgent = list.filter(c => ['เร่งด่วน', 'ฉุกเฉิน'].includes(c.urgency)).length;
+
+      const categories = ['ถนน', 'ไฟฟ้า', 'น้ำประปา', 'ขยะ', 'ความปลอดภัย', 'อื่นๆ'];
+      const catCounts = categories.map(cat => list.filter(c => c.category === cat).length);
+      const maxVal = Math.max(...catCounts);
+      const topCat = total ? categories[catCounts.indexOf(maxVal)] : '-';
+
+      document.getElementById('anaResolutionRate').textContent = `${rate}%`;
+      document.getElementById('anaTopCategory').textContent = topCat;
+      document.getElementById('anaUrgentCount').textContent = urgent;
+
+      const statusCounts = STATUS_ORDER.map(st => list.filter(c => c.status === st).length);
+
+      const monthMap = {};
+      list.forEach(c => {
+        const key = (c.createdAt || '').slice(0, 7) || '2026-12';
+        monthMap[key] = (monthMap[key] || 0) + 1;
+      });
+      const sortedMonths = Object.keys(monthMap).sort();
+
+      Object.values(charts).forEach(ch => ch && ch.destroy());
+
+      charts.category = new Chart(document.getElementById('chartCategory'), {
+        type: 'bar',
+        data: {
+          labels: categories,
+          datasets: [{
+            label: 'จำนวนเรื่อง',
+            data: catCounts,
+            backgroundColor: '#0f766e',
+            borderRadius: 8
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      charts.status = new Chart(document.getElementById('chartStatus'), {
+        type: 'doughnut',
+        data: {
+          labels: STATUS_ORDER,
+          datasets: [{
+            data: statusCounts,
+            backgroundColor: ['#64748b', '#d97706', '#4f46e5', '#0284c7', '#059669']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      charts.monthly = new Chart(document.getElementById('chartMonthly'), {
+        type: 'line',
+        data: {
+          labels: sortedMonths,
+          datasets: [{
+            label: 'เรื่องร้องเรียนต่อเดือน',
+            data: sortedMonths.map(m => monthMap[m]),
+            borderColor: '#1E3A8A',
+            backgroundColor: 'rgba(15, 118, 110, 0.14)',
+            fill: true,
+            tension: 0.35
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const districts = ['ต.ขุนทะเล', 'ต.ตลาด', 'ต.บางกุ้ง', 'ต.มะขามเตี้ย', 'ต.วัดประดู่'];
+      const dBody = document.getElementById('analyticsDistrictTable');
+      dBody.innerHTML = districts.map(d => {
+        const sub = list.filter(c => (c.district || 'ต.ขุนทะเล') === d);
+        const subTotal = sub.length;
+        const subDone = sub.filter(c => ['เสร็จสิ้น', 'ปิดเรื่อง'].includes(c.status)).length;
+        const subActive = subTotal - subDone;
+        const pct = subTotal ? Math.round((subDone / subTotal) * 100) : 0;
+        return `
+          <tr>
+            <td class="px-4 py-3 font-semibold text-slate-900">${d}</td>
+            <td class="px-4 py-3">${subTotal}</td>
+            <td class="px-4 py-3 text-amber-700 font-medium">${subActive}</td>
+            <td class="px-4 py-3 text-emerald-700 font-medium">${subDone}</td>
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2">
+                <div class="w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-teal-600" style="width:${pct}%"></div>
+                </div>
+                <span class="text-xs font-semibold text-slate-700">${pct}%</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateSessionUI();
+      updateBadges();
+      renderHome();
+
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.addEventListener('click', () => navigateTo(btn.dataset.route));
+      });
+
+      document.getElementById('mobileMenuBtn').addEventListener('click', openMobileDrawer);
+      document.getElementById('sidebarOverlay').addEventListener('click', closeMobileDrawer);
+      document.getElementById('sidebarLogoutBtn').addEventListener('click', logoutUser);
+
+      document.getElementById('loginForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        const pass = document.getElementById('loginPassword').value;
+        const user = getUsers().find(u => u.email.toLowerCase() === email && u.passwordHash === simpleHash(pass));
+        if (!user) {
+          showToast('อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'error');
+          return;
+        }
+        const { passwordHash, ...safeUser } = user;
+        setSession(safeUser);
+        showToast(`ยินดีต้อนรับ ${user.fullName}`);
+        renderMemberView();
+      });
+
+      document.getElementById('registerForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const users = getUsers();
+        const email = document.getElementById('regEmail').value.trim().toLowerCase();
+        if (users.some(u => u.email.toLowerCase() === email)) {
+          showToast('อีเมลนี้ถูกใช้งานแล้ว', 'error');
+          return;
+        }
+        const newUser = {
+          id: 'u-' + Date.now(),
+          fullName: document.getElementById('regName').value.trim(),
+          phone: document.getElementById('regPhone').value.trim(),
+          email,
+          passwordHash: simpleHash(document.getElementById('regPassword').value),
+          role: document.getElementById('regRole').value,
+          district: '',
+          department: ''
+        };
+        users.push(newUser);
+        saveUsers(users);
+        const { passwordHash, ...safeUser } = newUser;
+        setSession(safeUser);
+        showToast('สมัครสมาชิกและเข้าสู่ระบบเรียบร้อย');
+        e.target.reset();
+        renderMemberView();
+      });
+
+      document.getElementById('profileEditForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const session = getSession();
+        if (!session) return;
+        const users = getUsers();
+        const idx = users.findIndex(u => u.id === session.id);
+        if (idx === -1) return;
+
+        users[idx].fullName = document.getElementById('editFullName').value.trim();
+        users[idx].phone = document.getElementById('editPhone').value.trim();
+        users[idx].district = document.getElementById('editDistrict').value.trim();
+        users[idx].department = document.getElementById('editDepartment').value.trim();
+        saveUsers(users);
+
+        const { passwordHash, ...safeUser } = users[idx];
+        setSession(safeUser);
+        showToast('อัปเดตข้อมูลโปรไฟล์เรียบร้อย');
+        renderMemberView();
+      });
+
+      document.getElementById('cmpPhoto').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return clearPhotoPreview();
+        if (file.size > 2 * 1024 * 1024) {
+          showToast('ขนาดรูปภาพต้องไม่เกิน 2 MB', 'error');
+          e.target.value = '';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          currentPhotoDataUrl = reader.result;
+          document.getElementById('cmpPhotoPreview').src = currentPhotoDataUrl;
+          document.getElementById('cmpPhotoPreviewWrap').classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('complaintForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const list = getComplaints();
+        const code = generateTrackingCode(list);
+        const nowIso = new Date().toISOString();
+        const nowLabel = new Date().toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' });
+
+        const item = {
+          id: 'c-' + Date.now(),
+          code,
+          category: document.getElementById('cmpCategory').value,
+          district: document.getElementById('cmpDistrict').value,
+          urgency: document.getElementById('cmpUrgency').value,
+          coords: document.getElementById('cmpCoords').value.trim(),
+          anonymous: document.getElementById('cmpAnonymous').checked,
+          location: document.getElementById('cmpLocation').value.trim(),
+          title: document.getElementById('cmpTitle').value.trim(),
+          description: document.getElementById('cmpDescription').value.trim(),
+          reporterName: document.getElementById('cmpReporterName').value.trim(),
+          reporterPhone: document.getElementById('cmpReporterPhone').value.trim(),
+          photo: currentPhotoDataUrl,
+          rating: 0,
+          status: 'รับเรื่อง',
+          department: '',
+          officerName: '',
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          timeline: [
+            { time: nowLabel, actor: 'ระบบ', status: 'รับเรื่อง', note: 'บันทึกเรื่องร้องเรียนเข้าสู่ระบบเรียบร้อยแล้ว' }
+          ]
+        };
+
+        list.push(item);
+        saveComplaints(list);
+
+        document.getElementById('receiptCode').textContent = code;
+        document.getElementById('receiptTrackBtn').onclick = () => openComplaintInTrack(code);
+        document.getElementById('submitReceiptBox').classList.remove('hidden');
+        e.target.reset();
+        clearPhotoPreview();
+        showToast(`ส่งเรื่องเรียบร้อย รหัสติดตาม: ${code}`);
+      });
+
+      document.getElementById('trackQuery').addEventListener('input', renderTrackResults);
+      document.getElementById('trackStatusFilter').addEventListener('change', renderTrackResults);
+
+      document.getElementById('officerSearch').addEventListener('input', renderOfficerView);
+      document.getElementById('officerCategoryFilter').addEventListener('change', renderOfficerView);
+      document.getElementById('officerStatusFilter').addEventListener('change', renderOfficerView);
+
+      document.getElementById('officerUpdateForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!hasOfficerAccess()) return;
+        const id = document.getElementById('editCmpId').value;
+        const list = getComplaints();
+        const item = list.find(c => c.id === id);
+        if (!item) return;
+
+        const session = getSession();
+        const status = document.getElementById('editCmpStatus').value;
+        const dept = document.getElementById('editCmpDept').value.trim();
+        const officer = document.getElementById('editCmpOfficer').value.trim() || (session ? session.fullName : 'เจ้าหน้าที่');
+        const note = document.getElementById('editCmpNote').value.trim();
+
+        item.status = status;
+        item.department = dept;
+        item.officerName = officer;
+        item.updatedAt = new Date().toISOString();
+        item.timeline.push({
+          time: new Date().toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }),
+          actor: officer,
+          status,
+          note
+        });
+
+        saveComplaints(list);
+        closeOfficerEdit();
+        showToast(`อัปเดตสถานะ ${item.code} เรียบร้อย`);
+        renderOfficerView();
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!Array.isArray(parsed)) throw new Error('Invalid format');
+            saveComplaints(parsed);
+            showToast(`นำเข้าข้อมูล ${parsed.length} รายการเรียบร้อย`);
+            renderOfficerView();
+          } catch {
+            showToast('ไฟล์ JSON ไม่ถูกต้อง', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+    });
+  </script>
+</body>
+</html>
